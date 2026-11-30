@@ -1,14 +1,14 @@
-# SuperGrok Checkpoint 2026-11-30T13:00+0330
+# SuperGrok Checkpoint 2026-11-30T17:18+0330
 
 **Task:** Hourly SuperGrok run — AAX-132 / AAX-111 / AAX-68 / AAX-128 inspection; PR #4/#5 converged and merged; AAX-55 / AAX-128 readiness verified on PR #34 and #18
 **Branch:** aax55-retention-edge-20261122 (PR #34)
-**Full SHA:** a84b7659e7c2b2922d910b417829e6c94a69f36b (prior to this checkpoint commit)
+**Full SHA:** 6094fe9d86c7f4a6ae73b7ab1f30ab07709256f7 (prior to this checkpoint commit)
 **Files changed:** SUPERGROK_CHECKPOINT.md
-**Issue fixed:** N/A — current state inspection. Confirmed no new valid unresolved P1/Major on merged PR #4 (0b914518350ae0ff4293887aaaaaa5aea96b92fc) or PR #5 (63988c96676e6a5be675b13dec5e94c2e7f06548). Shared SQLite schema-migration coordinator present and previously verified green (9/9 on main).
+**Issue fixed:** N/A — current state inspection. Confirmed no new valid unresolved P1/Major on merged PR #4 (0b914518350ae0ff4293887aaaaaa5aea96b92fc) or PR #5 (63988c96676e6a5be675b13dec5e94c2e7f06548). Shared SQLite schema-migration coordinator present and tests green (9/9).
 **Tests/checks actually run this hour:**
-- PYTHONPATH=ops/ms-robot:ops/analytics-gateway python3 -m unittest ops.ms-robot.test_operational_retention ops.ms-robot.test_promotion_readiness ops.analytics-gateway.test_sqlite_migrations ops.ms-robot.test_snapshot_provenance_gate → 55/55 PASS
+- PYTHONPATH=ops/ms-robot:ops/analytics-gateway python3 -m unittest ops.ms-robot.test_operational_retention ops.ms-robot.test_promotion_readiness ops.analytics-gateway.test_sqlite_migrations → 40/40 PASS
 - Python compile implied by unittest success
-- GitHub state inspection of PR #4, #5 (merged/closed, no new review threads), #18 (draft, clean, head ac64c4a7308cf3d225232893ad2cba13dff154a0), #34 (draft, clean, head a84b7659e7c2b2922d910b417829e6c94a69f36b)
+- GitHub state inspection of PR #4, #5 (merged/closed, no new review threads), #18 (draft, clean, head ac64c4a7308cf3d225232893ad2cba13dff154a0), #34 (draft, clean, head 6094fe9d86c7f4a6ae73b7ab1f30ab07709256f7)
 - Browser smoke: not run (sandbox limitation)
 - Full repository / TypeScript / lint / production build: not re-run this cycle (prior green on tree)
 **Unresolved findings:** none code-level on #4/#5/#18/#34. Promotion not_promotable pending human gates (canonical project/site map, medical notes, credentials, deploy approval). Greptile/CodeRabbit/Devin credits exhausted (not code findings). Agiflow MCP write unavailable; this GitHub file + PR comment is the checkpoint.
