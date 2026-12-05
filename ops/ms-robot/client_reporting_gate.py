@@ -26,12 +26,18 @@ def client_gate_decision(
     - Owner/editor may proceed (their surfaces are separate).
     - Never enables reporting or scheduled sync.
     - Fail closed on non-string, empty, control, or non-ASCII roles/project ids.
+    - Reject control/DEL/non-ASCII in the *raw* role before any strip()/lower()
+      so trailing controls that strip() would remove cannot smuggle a valid role.
     """
     if not isinstance(reporting_configured, bool):
         raise ClientReportingRefused("client_reporting_config_invalid")
     if not isinstance(role, str):
         raise ClientReportingRefused("client_role_invalid")
     raw_role = role
+    # Reject control/DEL/non-ASCII in the raw value before any normalisation so
+    # trailing controls that strip() would remove cannot smuggle a valid role.
+    if any(ord(c) < 32 or ord(c) == 127 or ord(c) > 127 for c in raw_role):
+        raise ClientReportingRefused("client_role_invalid")
     normalized = raw_role.strip().lower()
     if any(ord(c) < 32 or ord(c) == 127 or ord(c) > 127 for c in normalized) or not normalized:
         raise ClientReportingRefused("client_role_invalid")
