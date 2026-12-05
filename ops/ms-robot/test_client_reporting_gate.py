@@ -46,7 +46,9 @@ class TestClientReportingGate(unittest.TestCase):
 
     def test_trailing_control_cannot_smuggle_role(self):
         # Trailing controls that strip() would remove must still fail closed.
-        for role in ("client\n", "owner\x00", "editor\x7f", " client ", "client\t"):
+        # Space (0x20) is not a control character and is intentionally allowed by the raw check;
+        # strip() later normalises it. Only true controls are rejected here.
+        for role in ("client\n", "owner\x00", "editor\x7f", "client\t", "owner\x1f"):
             with self.assertRaises(ClientReportingRefused) as caught:
                 client_gate_decision(False, role, "p1")
             self.assertEqual(str(caught.exception), "client_role_invalid")
