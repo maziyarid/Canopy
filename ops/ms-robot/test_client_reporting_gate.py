@@ -44,6 +44,13 @@ class TestClientReportingGate(unittest.TestCase):
                 client_gate_decision(False, role, "p1")
             self.assertEqual(str(caught.exception), "client_role_invalid")
 
+    def test_trailing_control_cannot_smuggle_role(self):
+        # Trailing controls that strip() would remove must still fail closed.
+        for role in ("client\n", "owner\x00", "editor\x7f", " client ", "client\t"):
+            with self.assertRaises(ClientReportingRefused) as caught:
+                client_gate_decision(False, role, "p1")
+            self.assertEqual(str(caught.exception), "client_role_invalid")
+
     def test_unknown_role_refused(self):
         with self.assertRaises(ClientReportingRefused) as caught:
             client_gate_decision(False, "admin", "p1")
