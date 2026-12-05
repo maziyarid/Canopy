@@ -8,6 +8,8 @@ from __future__ import annotations
 
 ALLOWED_KINDS = frozenset({"observation", "anomaly", "hypothesis", "recommendation"})
 ALLOWED_PROVENANCE = frozenset({"first_party", "third_party_estimate", "mixed_blocked"})
+MAX_MODE_LENGTH = 32
+MAX_IDENTITY_LENGTH = 128
 
 
 class EvidenceProvenanceRefused(RuntimeError):
@@ -19,14 +21,32 @@ class EvidenceProvenanceRefused(RuntimeError):
 def classify_evidence_insight(draft, mode="inspect"):
     if not isinstance(draft, dict):
         raise EvidenceProvenanceRefused("evidence_invalid")
-    requested = str(mode or "").strip().lower()
+    if not isinstance(mode, str):
+        raise EvidenceProvenanceRefused("evidence_mode_unknown")
+    if len(mode) > MAX_MODE_LENGTH:
+        raise EvidenceProvenanceRefused("evidence_mode_unknown")
+    raw_mode = mode
+    # Reject control/DEL/non-ASCII in the raw mode before any strip so trailing
+    # controls that strip() would remove cannot smuggle a valid inspect mode.
+    if any(ord(char) < 32 or ord(char) == 127 or ord(char) > 127 for char in raw_mode):
+        raise EvidenceProvenanceRefused("evidence_mode_unknown")
+    requested = raw_mode.strip().lower()
+    # Fail closed on any non-ASCII after normalisation so confusables and format characters
+    # cannot be accepted even if a future exact-match check is loosened.
     if any(ord(char) > 127 for char in requested):
         raise EvidenceProvenanceRefused("evidence_mode_unknown")
     if requested in {"enable", "publish", "serve", "approve"}:
         raise EvidenceProvenanceRefused("evidence_route_disabled")
     if requested != "inspect":
         raise EvidenceProvenanceRefused("evidence_mode_unknown")
-    project_id = str(draft.get("projectId") or "").strip()
+    raw_project = draft.get("projectId")
+    if not isinstance(raw_project, str):
+        raise EvidenceProvenanceRefused("evidence_project_unbound")
+    if len(raw_project) > MAX_IDENTITY_LENGTH:
+        raise EvidenceProvenanceRefused("evidence_project_unbound")
+    if any(ord(c) < 32 or ord(c) == 127 or ord(c) > 127 for c in raw_project):
+        raise EvidenceProvenanceRefused("evidence_project_unbound")
+    project_id = raw_project.strip()
     if any(ord(c) < 32 or ord(c) == 127 or ord(c) > 127 for c in project_id) or not project_id:
         raise EvidenceProvenanceRefused("evidence_project_unbound")
     kind = str(draft.get("type") or "").strip().lower()

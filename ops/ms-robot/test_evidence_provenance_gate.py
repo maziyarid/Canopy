@@ -93,5 +93,65 @@ class EvidenceProvenanceGateTest(unittest.TestCase):
                 classify_evidence_insight(draft)
             self.assertEqual(str(caught.exception), "evidence_self_promotion_refused")
 
+
+
+
+    def test_raw_control_mode_before_strip_is_refused(self):
+        draft = {
+            "projectId": "proj_a",
+            "type": "observation",
+            "provenance": "first_party",
+            "evidenceRefs": [{"provider": "gsc"}],
+        }
+        for mode in ("inspect\x00", "inspect\x1f", "inspect\x7f", "inspect\x80"):
+            with self.assertRaises(EvidenceProvenanceRefused) as caught:
+                classify_evidence_insight(draft, mode=mode)
+            self.assertEqual(str(caught.exception), "evidence_mode_unknown")
+
+    def test_excessively_long_mode_is_refused(self):
+        draft = {
+            "projectId": "proj_a",
+            "type": "observation",
+            "provenance": "first_party",
+            "evidenceRefs": [{"provider": "gsc"}],
+        }
+        long_mode = "inspect" + ("x" * 100)
+        with self.assertRaises(EvidenceProvenanceRefused) as caught:
+            classify_evidence_insight(draft, mode=long_mode)
+        self.assertEqual(str(caught.exception), "evidence_mode_unknown")
+
+    def test_non_string_mode_is_refused(self):
+        draft = {
+            "projectId": "proj_a",
+            "type": "observation",
+            "provenance": "first_party",
+            "evidenceRefs": [{"provider": "gsc"}],
+        }
+        with self.assertRaises(EvidenceProvenanceRefused) as caught:
+            classify_evidence_insight(draft, mode=None)
+        self.assertEqual(str(caught.exception), "evidence_mode_unknown")
+
+    def test_excessively_long_project_id_is_refused(self):
+        draft = {
+            "projectId": "p" * 200,
+            "type": "observation",
+            "provenance": "first_party",
+            "evidenceRefs": [{"provider": "gsc"}],
+        }
+        with self.assertRaises(EvidenceProvenanceRefused) as caught:
+            classify_evidence_insight(draft)
+        self.assertEqual(str(caught.exception), "evidence_project_unbound")
+
+    def test_non_string_project_id_is_refused(self):
+        draft = {
+            "projectId": 123,
+            "type": "observation",
+            "provenance": "first_party",
+            "evidenceRefs": [{"provider": "gsc"}],
+        }
+        with self.assertRaises(EvidenceProvenanceRefused) as caught:
+            classify_evidence_insight(draft)
+        self.assertEqual(str(caught.exception), "evidence_project_unbound")
+
 if __name__ == "__main__":
     unittest.main()
