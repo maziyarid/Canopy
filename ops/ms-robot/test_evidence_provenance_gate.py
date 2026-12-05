@@ -153,5 +153,31 @@ class EvidenceProvenanceGateTest(unittest.TestCase):
             classify_evidence_insight(draft)
         self.assertEqual(str(caught.exception), "evidence_project_unbound")
 
+    def test_raw_control_kind_provenance_provider_before_strip_is_refused(self):
+        base = {
+            "projectId": "proj_a",
+            "evidenceRefs": [{"provider": "gsc"}],
+        }
+        for kind in ("observation\x00", "observation\x1f", "observation\x7f"):
+            draft = {**base, "type": kind, "provenance": "first_party"}
+            with self.assertRaises(EvidenceProvenanceRefused) as caught:
+                classify_evidence_insight(draft)
+            self.assertEqual(str(caught.exception), "evidence_kind_unknown")
+        for provenance in ("first_party\x00", "first_party\x1f"):
+            draft = {**base, "type": "observation", "provenance": provenance}
+            with self.assertRaises(EvidenceProvenanceRefused) as caught:
+                classify_evidence_insight(draft)
+            self.assertEqual(str(caught.exception), "evidence_provenance_missing")
+        for provider in ("gsc\x00", "ga4\x1f"):
+            draft = {
+                "projectId": "proj_a",
+                "type": "observation",
+                "provenance": "first_party",
+                "evidenceRefs": [{"provider": provider}],
+            }
+            with self.assertRaises(EvidenceProvenanceRefused) as caught:
+                classify_evidence_insight(draft)
+            self.assertEqual(str(caught.exception), "evidence_provider_unknown")
+
 if __name__ == "__main__":
     unittest.main()

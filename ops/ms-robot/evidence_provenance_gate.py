@@ -49,15 +49,29 @@ def classify_evidence_insight(draft, mode="inspect"):
     project_id = raw_project.strip()
     if any(ord(c) < 32 or ord(c) == 127 or ord(c) > 127 for c in project_id) or not project_id:
         raise EvidenceProvenanceRefused("evidence_project_unbound")
-    kind = str(draft.get("type") or "").strip().lower()
-    # Fail closed on any non-ASCII so confusables cannot bypass the allow-list.
-    if any(ord(char) > 127 for char in kind):
+    raw_kind = draft.get("type")
+    if not isinstance(raw_kind, str):
+        raise EvidenceProvenanceRefused("evidence_kind_unknown")
+    # Reject control/DEL/non-ASCII in the raw kind before any strip so trailing
+    # controls that strip() would remove cannot smuggle a valid kind.
+    if any(ord(char) < 32 or ord(char) == 127 or ord(char) > 127 for char in raw_kind):
+        raise EvidenceProvenanceRefused("evidence_kind_unknown")
+    kind = raw_kind.strip().lower()
+    # Fail closed on any non-ASCII after normalisation so confusables cannot bypass the allow-list.
+    if any(ord(char) > 127 for char in kind) or not kind:
         raise EvidenceProvenanceRefused("evidence_kind_unknown")
     if kind not in ALLOWED_KINDS:
         raise EvidenceProvenanceRefused("evidence_kind_unknown")
-    provenance = str(draft.get("provenance") or "").strip().lower()
-    # Fail closed on any non-ASCII so confusables cannot bypass the allow-list.
-    if any(ord(char) > 127 for char in provenance):
+    raw_provenance = draft.get("provenance")
+    if not isinstance(raw_provenance, str):
+        raise EvidenceProvenanceRefused("evidence_provenance_missing")
+    # Reject control/DEL/non-ASCII in the raw provenance before any strip so trailing
+    # controls that strip() would remove cannot smuggle a valid provenance.
+    if any(ord(char) < 32 or ord(char) == 127 or ord(char) > 127 for char in raw_provenance):
+        raise EvidenceProvenanceRefused("evidence_provenance_missing")
+    provenance = raw_provenance.strip().lower()
+    # Fail closed on any non-ASCII after normalisation so confusables cannot bypass the allow-list.
+    if any(ord(char) > 127 for char in provenance) or not provenance:
         raise EvidenceProvenanceRefused("evidence_provenance_missing")
     if provenance not in ALLOWED_PROVENANCE:
         raise EvidenceProvenanceRefused("evidence_provenance_missing")
@@ -67,7 +81,16 @@ def classify_evidence_insight(draft, mode="inspect"):
     for ref in refs:
         if not isinstance(ref, dict):
             raise EvidenceProvenanceRefused("evidence_ref_invalid")
-        provider = str(ref.get("provider") or "").strip().lower()
+        raw_provider = ref.get("provider")
+        if not isinstance(raw_provider, str):
+            raise EvidenceProvenanceRefused("evidence_provider_unknown")
+        # Reject control/DEL/non-ASCII in the raw provider before any strip so trailing
+        # controls that strip() would remove cannot smuggle a valid provider.
+        if any(ord(char) < 32 or ord(char) == 127 or ord(char) > 127 for char in raw_provider):
+            raise EvidenceProvenanceRefused("evidence_provider_unknown")
+        provider = raw_provider.strip().lower()
+        if any(ord(char) > 127 for char in provider) or not provider:
+            raise EvidenceProvenanceRefused("evidence_provider_unknown")
         if provider not in {"gsc", "ga4", "mangools", "other"}:
             raise EvidenceProvenanceRefused("evidence_provider_unknown")
     # Fail closed if a draft attempts to self-promote readiness or client visibility.
